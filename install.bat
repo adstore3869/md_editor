@@ -1,6 +1,7 @@
 @echo off
-REM Markdown Editor & Viewer 설치 스크립트 (Windows)
-REM Installation script for Markdown Editor & Viewer (Windows)
+REM Markdown Editor & Viewer Installation Script (Windows)
+REM Set UTF-8 code page for Korean character support
+chcp 65001 >nul 2>&1
 
 setlocal enabledelayedexpansion
 
@@ -21,7 +22,7 @@ if %errorlevel% neq 0 (
 )
 
 python --version
-echo ✓ Python 확인 완료
+echo [OK] Python 확인 완료
 echo.
 
 REM Check pip
@@ -33,7 +34,7 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-echo ✓ pip 확인 완료
+echo [OK] pip 확인 완료
 echo.
 
 REM Ask for installation type
@@ -56,7 +57,7 @@ if "%choice%"=="1" (
         exit /b 1
     )
     echo.
-    echo ✓ 설치 완료!
+    echo [OK] 설치 완료!
     echo.
     echo 프로그램 실행 방법:
     echo   명령 프롬프트에서 'md-editor' 또는 'md-editor-gui' 명령어를 입력하세요.
@@ -72,7 +73,7 @@ if "%choice%"=="1" (
         exit /b 1
     )
     echo.
-    echo ✓ 설치 완료!
+    echo [OK] 설치 완료!
     echo.
     echo 프로그램 실행 방법:
     echo   명령 프롬프트에서 'md-editor' 또는 'md-editor-gui' 명령어를 입력하세요.
@@ -89,7 +90,7 @@ if "%choice%"=="1" (
         exit /b 1
     )
     echo.
-    echo ✓ 의존성 설치 완료!
+    echo [OK] 의존성 설치 완료!
     echo.
     echo 프로그램 실행 방법:
     echo   python md_editor.py
@@ -110,12 +111,12 @@ echo tkinter 확인 중...
 python -c "import tkinter" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
-    echo ⚠️  경고: tkinter가 설치되어 있지 않습니다.
+    echo [WARNING] tkinter가 설치되어 있지 않습니다.
     echo.
     echo Python 재설치 시 "tcl/tk and IDLE" 옵션을 선택해주세요.
     echo.
 ) else (
-    echo ✓ tkinter 확인 완료
+    echo [OK] tkinter 확인 완료
     echo.
 )
 

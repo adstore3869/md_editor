@@ -15,7 +15,23 @@
 
 ## 설치 방법
 
-### 방법 1: pip를 사용한 설치 (권장)
+### 방법 1: 설치 스크립트 사용 (가장 쉬움)
+
+#### Windows:
+```
+install.bat
+```
+또는 한글 지원 문제가 있는 경우:
+```
+install_en.bat
+```
+
+#### Linux/Mac:
+```bash
+./install.sh
+```
+
+### 방법 2: pip를 사용한 설치 (권장)
 
 ```bash
 # 저장소 클론
@@ -29,7 +45,7 @@ pip install .
 pip install -e .
 ```
 
-### 방법 2: setup.py를 사용한 직접 설치
+### 방법 3: setup.py를 사용한 직접 설치
 
 ```bash
 # 저장소 클론
@@ -43,7 +59,7 @@ pip install -r requirements.txt
 python setup.py install
 ```
 
-### 방법 3: 소스에서 직접 실행
+### 방법 4: 소스에서 직접 실행
 
 ```bash
 # 저장소 클론

@@ -4,3 +4,4 @@ include requirements.txt
 include sample.md
 include install.sh
 include install.bat
+include install_en.bat
