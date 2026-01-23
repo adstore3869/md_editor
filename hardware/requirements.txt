@@ -1,0 +1,5 @@
+# Build123d CAD requirements for ESP32 Servo Switch Case
+
+build123d>=0.5.0
+ocp-vscode>=2.0.0
+cadquery-ocp>=7.7.0
