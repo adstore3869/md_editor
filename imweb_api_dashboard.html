@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아임웹 API 테스팅 대시보드</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            border-bottom: 1px solid #475569;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .header h1 span { color: #60a5fa; }
+        .token-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #ef4444;
+        }
+        .status-dot.active { background: #22c55e; }
+
+        /* Layout */
+        .layout {
+            display: flex;
+            height: calc(100vh - 57px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px;
+            background: #1e293b;
+            border-right: 1px solid #334155;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .sidebar-section {
+            padding: 12px 0;
+            border-bottom: 1px solid #334155;
+        }
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            padding: 0 16px 8px;
+        }
+        .sidebar-item {
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #cbd5e1;
+            transition: background 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .sidebar-item:hover { background: #334155; }
+        .sidebar-item.active {
+            background: #1d4ed8;
+            color: #fff;
+        }
+        .method-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        .method-badge.get { background: #065f46; color: #6ee7b7; }
+        .method-badge.post { background: #92400e; color: #fcd34d; }
+        .method-badge.put { background: #1e40af; color: #93c5fd; }
+        .method-badge.patch { background: #6b21a8; color: #d8b4fe; }
+        .method-badge.delete { background: #991b1b; color: #fca5a5; }
+
+        /* Main */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Auth panel */
+        .auth-panel {
+            background: #1e293b;
+            border-bottom: 1px solid #334155;
+            padding: 16px 24px;
+        }
+        .auth-panel h3 {
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #94a3b8;
+        }
+        .auth-row {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        .field-group input, .field-group select {
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: #e2e8f0;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .field-group input:focus, .field-group select:focus {
+            border-color: #60a5fa;
+        }
+        .field-group input::placeholder { color: #64748b; }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: #2563eb;
+            color: #fff;
+        }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-primary:disabled {
+            background: #475569;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #334155;
+            color: #cbd5e1;
+        }
+        .btn-secondary:hover { background: #475569; }
+        .btn-danger {
+            background: #dc2626;
+            color: #fff;
+        }
+        .btn-danger:hover { background: #b91c1c; }
+
+        /* Content area */
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .panel {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .panel-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .panel-header h3 {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .panel-body { padding: 16px; }
+
+        /* Params form */
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .params-grid .field-group { width: 100%; }
+        .params-grid .field-group input,
+        .params-grid .field-group select {
+            width: 100%;
+        }
+
+        .action-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        /* Results table */
+        .result-container {
+            overflow-x: auto;
+        }
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .result-table th {
+            background: #0f172a;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #94a3b8;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+        }
+        .result-table td {
+            padding: 10px 12px;
+            border-top: 1px solid #334155;
+            color: #cbd5e1;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .result-table tr:hover td {
+            background: #334155;
+        }
+
+        /* JSON viewer */
+        .json-viewer {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 16px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.5;
+        }
+        .json-key { color: #93c5fd; }
+        .json-string { color: #86efac; }
+        .json-number { color: #fcd34d; }
+        .json-boolean { color: #f472b6; }
+        .json-null { color: #94a3b8; }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 24px;
+            color: #94a3b8;
+        }
+        .spinner {
+            width: 20px; height: 20px;
+            border: 2px solid #475569;
+            border-top-color: #60a5fa;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            justify-content: center;
+        }
+        .pagination button {
+            padding: 6px 12px;
+            border-radius: 4px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #cbd5e1;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .pagination button:hover { background: #334155; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination span { font-size: 13px; color: #94a3b8; }
+
+        /* Tabs */
+        .view-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 16px;
+        }
+        .view-tab {
+            padding: 8px 16px;
+            font-size: 13px;
+            cursor: pointer;
+            border: 1px solid #334155;
+            background: transparent;
+            color: #94a3b8;
+        }
+        .view-tab:first-child { border-radius: 6px 0 0 6px; }
+        .view-tab:last-child { border-radius: 0 6px 6px 0; }
+        .view-tab.active {
+            background: #334155;
+            color: #f8fafc;
+        }
+
+        /* Endpoint title */
+        .endpoint-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .endpoint-title h2 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .endpoint-url {
+            font-family: monospace;
+            font-size: 13px;
+            color: #64748b;
+            background: #0f172a;
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+
+        /* Info alert */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+        .alert-info {
+            background: #172554;
+            border: 1px solid #1e40af;
+            color: #93c5fd;
+        }
+        .alert-error {
+            background: #450a0a;
+            border: 1px solid #991b1b;
+            color: #fca5a5;
+        }
+        .alert-success {
+            background: #052e16;
+            border: 1px solid #166534;
+            color: #86efac;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { width: 200px; }
+            .auth-row { flex-direction: column; }
+            .field-group input { width: 100%; }
+        }
+
+        /* Welcome */
+        .welcome {
+            text-align: center;
+            padding: 60px 24px;
+        }
+        .welcome h2 {
+            font-size: 24px;
+            margin-bottom: 12px;
+            color: #f8fafc;
+        }
+        .welcome p {
+            color: #94a3b8;
+            font-size: 14px;
+            max-width: 500px;
+            margin: 0 auto 24px;
+            line-height: 1.6;
+        }
+        .welcome-steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .welcome-step {
+            background: #334155;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        .welcome-step .step-num {
+            width: 32px; height: 32px;
+            background: #2563eb;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .welcome-step h4 {
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        .welcome-step p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        /* Response meta */
+        .response-meta {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .response-meta span { display: flex; align-items: center; gap: 4px; }
+        .status-code {
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .status-code.s2xx { background: #065f46; color: #6ee7b7; }
+        .status-code.s4xx { background: #92400e; color: #fcd34d; }
+        .status-code.s5xx { background: #991b1b; color: #fca5a5; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><span>imweb</span> API Testing Dashboard</h1>
+        <div class="token-status">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Not Authenticated</span>
+        </div>
+    </div>
+
+    <div class="layout">
+        <div class="sidebar">
+            <!-- Auth -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Authentication</div>
+                <div class="sidebar-item" onclick="showPanel('auth')">
+                    <span class="method-badge post">POST</span> Token
+                </div>
+            </div>
+            <!-- Member -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Member</div>
+                <div class="sidebar-item" onclick="showPanel('member-list')">
+                    <span class="method-badge get">GET</span> Member List
+                </div>
+                <div class="sidebar-item" onclick="showPanel('member-detail')">
+                    <span class="method-badge get">GET</span> Member Detail
+                </div>
+                <div class="sidebar-item" onclick="showPanel('member-create')">
+                    <span class="method-badge post">POST</span> Create Member
+                </div>
+                <div class="sidebar-item" onclick="showPanel('member-update')">
+                    <span class="method-badge put">PUT</span> Update Member
+                </div>
+            </div>
+            <!-- Products -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Products</div>
+                <div class="sidebar-item" onclick="showPanel('products-list')">
+                    <span class="method-badge get">GET</span> Product List
+                </div>
+                <div class="sidebar-item" onclick="showPanel('product-detail')">
+                    <span class="method-badge get">GET</span> Product Detail
+                </div>
+                <div class="sidebar-item" onclick="showPanel('categories')">
+                    <span class="method-badge get">GET</span> Categories
+                </div>
+            </div>
+            <!-- Orders -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Orders</div>
+                <div class="sidebar-item" onclick="showPanel('orders-list')">
+                    <span class="method-badge get">GET</span> Order List
+                </div>
+                <div class="sidebar-item" onclick="showPanel('order-detail')">
+                    <span class="method-badge get">GET</span> Order Detail
+                </div>
+                <div class="sidebar-item" onclick="showPanel('prod-orders')">
+                    <span class="method-badge get">GET</span> Prod-Order List
+                </div>
+            </div>
+            <!-- Reviews / Inquiries -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Reviews & Inquiries</div>
+                <div class="sidebar-item" onclick="showPanel('reviews')">
+                    <span class="method-badge get">GET</span> Reviews
+                </div>
+                <div class="sidebar-item" onclick="showPanel('inquiries')">
+                    <span class="method-badge get">GET</span> Inquiries
+                </div>
+            </div>
+            <!-- Coupons -->
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Coupons</div>
+                <div class="sidebar-item" onclick="showPanel('coupons')">
+                    <span class="method-badge get">GET</span> Coupon List
+                </div>
+                <div class="sidebar-item" onclick="showPanel('coupon-issued')">
+                    <span class="method-badge get">GET</span> Coupon Issued
+                </div>
+            </div>
+        </div>
+
+        <div class="main">
+            <!-- Auth Panel (always visible) -->
+            <div class="auth-panel">
+                <h3>API Credentials</h3>
+                <div class="auth-row">
+                    <div class="field-group">
+                        <label>API Key</label>
+                        <input type="text" id="apiKey" placeholder="Enter API Key" style="width:280px">
+                    </div>
+                    <div class="field-group">
+                        <label>Secret Key</label>
+                        <input type="password" id="secretKey" placeholder="Enter Secret Key" style="width:280px">
+                    </div>
+                    <button class="btn btn-primary" onclick="authenticate()" id="authBtn">Get Token</button>
+                    <button class="btn btn-secondary" onclick="toggleTokenVisibility()" id="showTokenBtn" style="display:none">Show Token</button>
+                    <span id="tokenDisplay" style="font-family:monospace;font-size:12px;color:#64748b;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+                </div>
+            </div>
+
+            <div class="content-area" id="contentArea">
+                <!-- Welcome screen -->
+                <div id="panel-welcome" class="welcome">
+                    <h2>Imweb REST API v2 Dashboard</h2>
+                    <p>API Key와 Secret Key를 입력하고 토큰을 발급받은 후, 좌측 메뉴에서 원하는 API 기능을 선택하세요.</p>
+                    <div class="welcome-steps">
+                        <div class="welcome-step">
+                            <div class="step-num">1</div>
+                            <h4>인증 정보 입력</h4>
+                            <p>API Key, Secret Key 입력</p>
+                        </div>
+                        <div class="welcome-step">
+                            <div class="step-num">2</div>
+                            <h4>토큰 발급</h4>
+                            <p>Get Token 버튼 클릭</p>
+                        </div>
+                        <div class="welcome-step">
+                            <div class="step-num">3</div>
+                            <h4>API 호출</h4>
+                            <p>좌측 메뉴에서 기능 선택</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Auth Panel -->
+                <div id="panel-auth" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge post" style="font-size:13px;padding:3px 8px">POST</span>
+                        <h2>Access Token</h2>
+                        <span class="endpoint-url">/v2/auth</span>
+                    </div>
+                    <div class="alert alert-info">
+                        API Key와 Secret Key를 상단에 입력한 후 "Get Token" 버튼을 클릭하면 자동으로 인증이 완료됩니다.
+                        토큰은 발급 후 일정 시간 동안 유효합니다.
+                    </div>
+                    <div id="auth-result"></div>
+                </div>
+
+                <!-- Member List -->
+                <div id="panel-member-list" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Member List</h2>
+                        <span class="endpoint-url">/v2/member</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Page</label>
+                                    <input type="number" id="member-page" value="1" min="1">
+                                </div>
+                                <div class="field-group">
+                                    <label>Limit</label>
+                                    <input type="number" id="member-limit" value="25" min="1" max="100">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchMemberList()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="member-list-result"></div>
+                </div>
+
+                <!-- Member Detail -->
+                <div id="panel-member-detail" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Member Detail</h2>
+                        <span class="endpoint-url">/v2/member/{memberCode}</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Member Code *</label>
+                                    <input type="text" id="member-code" placeholder="Enter member code">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchMemberDetail()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="member-detail-result"></div>
+                </div>
+
+                <!-- Member Create -->
+                <div id="panel-member-create" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge post" style="font-size:13px;padding:3px 8px">POST</span>
+                        <h2>Create Member</h2>
+                        <span class="endpoint-url">/v2/member</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Body Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>ID (Email) *</label>
+                                    <input type="email" id="new-member-id" placeholder="user@email.com">
+                                </div>
+                                <div class="field-group">
+                                    <label>Password *</label>
+                                    <input type="password" id="new-member-pw" placeholder="Password">
+                                </div>
+                                <div class="field-group">
+                                    <label>Name</label>
+                                    <input type="text" id="new-member-name" placeholder="Name">
+                                </div>
+                                <div class="field-group">
+                                    <label>Phone</label>
+                                    <input type="text" id="new-member-phone" placeholder="010-0000-0000">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="createMember()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="member-create-result"></div>
+                </div>
+
+                <!-- Member Update -->
+                <div id="panel-member-update" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge put" style="font-size:13px;padding:3px 8px">PUT</span>
+                        <h2>Update Member</h2>
+                        <span class="endpoint-url">/v2/member/{memberCode}</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Member Code *</label>
+                                    <input type="text" id="update-member-code" placeholder="Member code">
+                                </div>
+                                <div class="field-group">
+                                    <label>Name</label>
+                                    <input type="text" id="update-member-name" placeholder="New name">
+                                </div>
+                                <div class="field-group">
+                                    <label>Phone</label>
+                                    <input type="text" id="update-member-phone" placeholder="New phone">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="updateMember()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="member-update-result"></div>
+                </div>
+
+                <!-- Products List -->
+                <div id="panel-products-list" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Product List</h2>
+                        <span class="endpoint-url">/v2/shop/products</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Page</label>
+                                    <input type="number" id="product-page" value="1" min="1">
+                                </div>
+                                <div class="field-group">
+                                    <label>Limit</label>
+                                    <input type="number" id="product-limit" value="25" min="1" max="100">
+                                </div>
+                                <div class="field-group">
+                                    <label>Category Code</label>
+                                    <input type="text" id="product-category" placeholder="(optional)">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchProductList()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="products-list-result"></div>
+                </div>
+
+                <!-- Product Detail -->
+                <div id="panel-product-detail" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Product Detail</h2>
+                        <span class="endpoint-url">/v2/shop/products/{prodCode}</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Product Code *</label>
+                                    <input type="text" id="product-code" placeholder="Enter product code">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchProductDetail()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="product-detail-result"></div>
+                </div>
+
+                <!-- Categories -->
+                <div id="panel-categories" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Product Categories</h2>
+                        <span class="endpoint-url">/v2/shop/categories</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchCategories()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="categories-result"></div>
+                </div>
+
+                <!-- Orders List -->
+                <div id="panel-orders-list" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Order List</h2>
+                        <span class="endpoint-url">/v2/shop/orders</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Page</label>
+                                    <input type="number" id="order-page" value="1" min="1">
+                                </div>
+                                <div class="field-group">
+                                    <label>Limit</label>
+                                    <input type="number" id="order-limit" value="25" min="1" max="100">
+                                </div>
+                                <div class="field-group">
+                                    <label>Order Type</label>
+                                    <select id="order-type">
+                                        <option value="">All</option>
+                                        <option value="normal">Normal (Imweb)</option>
+                                        <option value="npay">Naver Pay</option>
+                                        <option value="talkpay">Kakao Talk Pay</option>
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label>Order Date From</label>
+                                    <input type="date" id="order-date-from">
+                                </div>
+                                <div class="field-group">
+                                    <label>Order Date To</label>
+                                    <input type="date" id="order-date-to">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchOrderList()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="orders-list-result"></div>
+                </div>
+
+                <!-- Order Detail -->
+                <div id="panel-order-detail" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Order Detail</h2>
+                        <span class="endpoint-url">/v2/shop/orders/{orderNo}</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Order Number *</label>
+                                    <input type="text" id="order-no" placeholder="Enter order number">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchOrderDetail()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="order-detail-result"></div>
+                </div>
+
+                <!-- Prod Orders -->
+                <div id="panel-prod-orders" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Product Order List</h2>
+                        <span class="endpoint-url">/v2/shop/prod-orders</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Page</label>
+                                    <input type="number" id="prod-order-page" value="1" min="1">
+                                </div>
+                                <div class="field-group">
+                                    <label>Limit</label>
+                                    <input type="number" id="prod-order-limit" value="25" min="1" max="100">
+                                </div>
+                                <div class="field-group">
+                                    <label>Order Date From</label>
+                                    <input type="date" id="prod-order-date-from">
+                                </div>
+                                <div class="field-group">
+                                    <label>Order Date To</label>
+                                    <input type="date" id="prod-order-date-to">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchProdOrders()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="prod-orders-result"></div>
+                </div>
+
+                <!-- Reviews -->
+                <div id="panel-reviews" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Product Reviews</h2>
+                        <span class="endpoint-url">/v2/shop/products/{prodCode}/reviews</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Product Code *</label>
+                                    <input type="text" id="review-prod-code" placeholder="Enter product code">
+                                </div>
+                                <div class="field-group">
+                                    <label>Page</label>
+                                    <input type="number" id="review-page" value="1" min="1">
+                                </div>
+                                <div class="field-group">
+                                    <label>Limit</label>
+                                    <input type="number" id="review-limit" value="25" min="1" max="100">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchReviews()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="reviews-result"></div>
+                </div>
+
+                <!-- Inquiries -->
+                <div id="panel-inquiries" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Product Inquiries</h2>
+                        <span class="endpoint-url">/v2/shop/products/{prodCode}/inquiries</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Product Code *</label>
+                                    <input type="text" id="inquiry-prod-code" placeholder="Enter product code">
+                                </div>
+                                <div class="field-group">
+                                    <label>Page</label>
+                                    <input type="number" id="inquiry-page" value="1" min="1">
+                                </div>
+                                <div class="field-group">
+                                    <label>Limit</label>
+                                    <input type="number" id="inquiry-limit" value="25" min="1" max="100">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchInquiries()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="inquiries-result"></div>
+                </div>
+
+                <!-- Coupons -->
+                <div id="panel-coupons" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Coupon List</h2>
+                        <span class="endpoint-url">/v2/shop/coupons</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Page</label>
+                                    <input type="number" id="coupon-page" value="1" min="1">
+                                </div>
+                                <div class="field-group">
+                                    <label>Limit</label>
+                                    <input type="number" id="coupon-limit" value="25" min="1" max="100">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchCoupons()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="coupons-result"></div>
+                </div>
+
+                <!-- Coupon Issued -->
+                <div id="panel-coupon-issued" style="display:none">
+                    <div class="endpoint-title">
+                        <span class="method-badge get" style="font-size:13px;padding:3px 8px">GET</span>
+                        <h2>Coupon Issued Info</h2>
+                        <span class="endpoint-url">/v2/shop/coupons/{couponCode}/issued</span>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-header"><h3>Parameters</h3></div>
+                        <div class="panel-body">
+                            <div class="params-grid">
+                                <div class="field-group">
+                                    <label>Coupon Code *</label>
+                                    <input type="text" id="coupon-code" placeholder="Enter coupon code">
+                                </div>
+                                <div class="field-group">
+                                    <label>Page</label>
+                                    <input type="number" id="coupon-issued-page" value="1" min="1">
+                                </div>
+                                <div class="field-group">
+                                    <label>Limit</label>
+                                    <input type="number" id="coupon-issued-limit" value="25" min="1" max="100">
+                                </div>
+                            </div>
+                            <div class="action-bar">
+                                <button class="btn btn-primary" onclick="fetchCouponIssued()">Send Request</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="coupon-issued-result"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================
+        // State
+        // ========================
+        const BASE_URL = 'https://api.imweb.me/v2';
+        let accessToken = '';
+        let currentPanel = 'welcome';
+
+        // ========================
+        // Navigation
+        // ========================
+        function showPanel(id) {
+            // Hide all panels
+            document.querySelectorAll('[id^="panel-"]').forEach(p => p.style.display = 'none');
+            // Show selected
+            const panel = document.getElementById('panel-' + id);
+            if (panel) panel.style.display = 'block';
+            // Update sidebar active state
+            document.querySelectorAll('.sidebar-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            currentPanel = id;
+        }
+
+        // ========================
+        // Auth
+        // ========================
+        async function authenticate() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const secret = document.getElementById('secretKey').value.trim();
+            if (!apiKey || !secret) {
+                showAlert('auth-result', 'error', 'API Key and Secret Key are required.');
+                return;
+            }
+            const btn = document.getElementById('authBtn');
+            btn.disabled = true;
+            btn.textContent = 'Authenticating...';
+
+            try {
+                const resp = await apiCall('/auth', 'GET', { key: apiKey, secret: secret }, true);
+                if (resp && resp.access_token) {
+                    accessToken = resp.access_token;
+                    document.getElementById('statusDot').classList.add('active');
+                    document.getElementById('statusText').textContent = 'Authenticated';
+                    document.getElementById('showTokenBtn').style.display = 'inline-block';
+                    document.getElementById('tokenDisplay').textContent = '';
+                    showAlert('auth-result', 'success', 'Token received: ' + accessToken.substring(0, 20) + '...');
+                } else {
+                    throw new Error(JSON.stringify(resp));
+                }
+            } catch (e) {
+                showAlert('auth-result', 'error', 'Authentication failed: ' + e.message);
+            }
+            btn.disabled = false;
+            btn.textContent = 'Get Token';
+        }
+
+        function toggleTokenVisibility() {
+            const display = document.getElementById('tokenDisplay');
+            if (display.textContent) {
+                display.textContent = '';
+                document.getElementById('showTokenBtn').textContent = 'Show Token';
+            } else {
+                display.textContent = accessToken;
+                document.getElementById('showTokenBtn').textContent = 'Hide Token';
+            }
+        }
+
+        // ========================
+        // API Call Helper
+        // ========================
+        async function apiCall(endpoint, method = 'GET', params = {}, isAuth = false) {
+            const url = new URL(BASE_URL + endpoint);
+            const headers = { 'Content-Type': 'application/json' };
+
+            if (!isAuth && accessToken) {
+                headers['access-token'] = accessToken;
+            }
+
+            let options = { method, headers };
+
+            if (method === 'GET') {
+                Object.entries(params).forEach(([k, v]) => {
+                    if (v !== '' && v !== null && v !== undefined) {
+                        url.searchParams.append(k, v);
+                    }
+                });
+            } else {
+                const body = {};
+                Object.entries(params).forEach(([k, v]) => {
+                    if (v !== '' && v !== null && v !== undefined) {
+                        body[k] = v;
+                    }
+                });
+                options.body = JSON.stringify(body);
+            }
+
+            const response = await fetch(url.toString(), options);
+            return await response.json();
+        }
+
+        // ========================
+        // Result rendering
+        // ========================
+        function showAlert(containerId, type, message) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="alert alert-${type}">${escapeHtml(message)}</div>`;
+        }
+
+        function showLoading(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '<div class="loading"><div class="spinner"></div> Loading...</div>';
+        }
+
+        function renderResult(containerId, data, tableColumns) {
+            const container = document.getElementById(containerId);
+            let html = '';
+
+            // Response meta
+            html += '<div class="response-meta">';
+            if (data.code !== undefined) {
+                const cls = data.code === 200 ? 's2xx' : data.code >= 500 ? 's5xx' : 's4xx';
+                html += `<span>Status: <span class="status-code ${cls}">${data.code}</span></span>`;
+            }
+            if (data.data && data.data.length !== undefined) {
+                html += `<span>Results: ${data.data.length} items</span>`;
+            }
+            if (data.total !== undefined) {
+                html += `<span>Total: ${data.total}</span>`;
+            }
+            html += '</div>';
+
+            // View tabs
+            html += '<div class="view-tabs">';
+            html += `<button class="view-tab active" onclick="switchView('${containerId}', 'table', this)">Table View</button>`;
+            html += `<button class="view-tab" onclick="switchView('${containerId}', 'json', this)">JSON View</button>`;
+            html += '</div>';
+
+            // Table view
+            const items = Array.isArray(data.data) ? data.data : (data.data ? [data.data] : []);
+            html += `<div id="${containerId}-table">`;
+            if (items.length > 0) {
+                const cols = tableColumns || Object.keys(items[0]).slice(0, 10);
+                html += '<div class="result-container"><table class="result-table"><thead><tr>';
+                cols.forEach(col => {
+                    html += `<th>${escapeHtml(col)}</th>`;
+                });
+                html += '</tr></thead><tbody>';
+                items.forEach(item => {
+                    html += '<tr>';
+                    cols.forEach(col => {
+                        let val = item[col];
+                        if (val === null || val === undefined) val = '-';
+                        else if (typeof val === 'object') val = JSON.stringify(val).substring(0, 80);
+                        else val = String(val);
+                        html += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+                    });
+                    html += '</tr>';
+                });
+                html += '</tbody></table></div>';
+            } else {
+                html += '<div class="alert alert-info">No data found.</div>';
+            }
+            html += '</div>';
+
+            // JSON view
+            html += `<div id="${containerId}-json" style="display:none">`;
+            html += `<div class="json-viewer">${syntaxHighlight(JSON.stringify(data, null, 2))}</div>`;
+            html += '</div>';
+
+            container.innerHTML = html;
+        }
+
+        function switchView(containerId, view, btn) {
+            document.getElementById(containerId + '-table').style.display = view === 'table' ? 'block' : 'none';
+            document.getElementById(containerId + '-json').style.display = view === 'json' ? 'block' : 'none';
+            btn.parentElement.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function syntaxHighlight(json) {
+            json = escapeHtml(json);
+            return json.replace(
+                /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+                function (match) {
+                    let cls = 'json-number';
+                    if (/^"/.test(match)) {
+                        if (/:$/.test(match)) {
+                            cls = 'json-key';
+                        } else {
+                            cls = 'json-string';
+                        }
+                    } else if (/true|false/.test(match)) {
+                        cls = 'json-boolean';
+                    } else if (/null/.test(match)) {
+                        cls = 'json-null';
+                    }
+                    return '<span class="' + cls + '">' + match + '</span>';
+                }
+            );
+        }
+
+        function escapeHtml(str) {
+            if (typeof str !== 'string') str = String(str);
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function requireAuth() {
+            if (!accessToken) {
+                alert('Please authenticate first (enter API Key & Secret Key, then click "Get Token")');
+                return false;
+            }
+            return true;
+        }
+
+        // ========================
+        // Member APIs
+        // ========================
+        async function fetchMemberList() {
+            if (!requireAuth()) return;
+            showLoading('member-list-result');
+            try {
+                const data = await apiCall('/member', 'GET', {
+                    page: document.getElementById('member-page').value,
+                    limit: document.getElementById('member-limit').value
+                });
+                renderResult('member-list-result', data, null);
+            } catch (e) {
+                showAlert('member-list-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function fetchMemberDetail() {
+            if (!requireAuth()) return;
+            const code = document.getElementById('member-code').value.trim();
+            if (!code) { showAlert('member-detail-result', 'error', 'Member code is required.'); return; }
+            showLoading('member-detail-result');
+            try {
+                const data = await apiCall('/member/' + encodeURIComponent(code), 'GET');
+                renderResult('member-detail-result', data, null);
+            } catch (e) {
+                showAlert('member-detail-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function createMember() {
+            if (!requireAuth()) return;
+            const id = document.getElementById('new-member-id').value.trim();
+            const pw = document.getElementById('new-member-pw').value.trim();
+            if (!id || !pw) { showAlert('member-create-result', 'error', 'ID and Password are required.'); return; }
+            showLoading('member-create-result');
+            try {
+                const data = await apiCall('/member', 'POST', {
+                    id: id,
+                    password: pw,
+                    name: document.getElementById('new-member-name').value.trim(),
+                    phone: document.getElementById('new-member-phone').value.trim()
+                });
+                renderResult('member-create-result', data, null);
+            } catch (e) {
+                showAlert('member-create-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function updateMember() {
+            if (!requireAuth()) return;
+            const code = document.getElementById('update-member-code').value.trim();
+            if (!code) { showAlert('member-update-result', 'error', 'Member code is required.'); return; }
+            showLoading('member-update-result');
+            try {
+                const data = await apiCall('/member/' + encodeURIComponent(code), 'PUT', {
+                    name: document.getElementById('update-member-name').value.trim(),
+                    phone: document.getElementById('update-member-phone').value.trim()
+                });
+                renderResult('member-update-result', data, null);
+            } catch (e) {
+                showAlert('member-update-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        // ========================
+        // Product APIs
+        // ========================
+        async function fetchProductList() {
+            if (!requireAuth()) return;
+            showLoading('products-list-result');
+            try {
+                const params = {
+                    page: document.getElementById('product-page').value,
+                    limit: document.getElementById('product-limit').value,
+                    category: document.getElementById('product-category').value.trim()
+                };
+                const data = await apiCall('/shop/products', 'GET', params);
+                renderResult('products-list-result', data,
+                    ['no', 'name', 'prod_status', 'custom_prod_code', 'price', 'stock_use', 'categories']);
+            } catch (e) {
+                showAlert('products-list-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function fetchProductDetail() {
+            if (!requireAuth()) return;
+            const code = document.getElementById('product-code').value.trim();
+            if (!code) { showAlert('product-detail-result', 'error', 'Product code is required.'); return; }
+            showLoading('product-detail-result');
+            try {
+                const data = await apiCall('/shop/products/' + encodeURIComponent(code), 'GET');
+                renderResult('product-detail-result', data, null);
+            } catch (e) {
+                showAlert('product-detail-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function fetchCategories() {
+            if (!requireAuth()) return;
+            showLoading('categories-result');
+            try {
+                const data = await apiCall('/shop/categories', 'GET');
+                renderResult('categories-result', data, null);
+            } catch (e) {
+                showAlert('categories-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        // ========================
+        // Order APIs
+        // ========================
+        async function fetchOrderList() {
+            if (!requireAuth()) return;
+            showLoading('orders-list-result');
+            try {
+                const params = {
+                    page: document.getElementById('order-page').value,
+                    limit: document.getElementById('order-limit').value,
+                    type: document.getElementById('order-type').value
+                };
+                const dateFrom = document.getElementById('order-date-from').value;
+                const dateTo = document.getElementById('order-date-to').value;
+                if (dateFrom) params.order_date_from = Math.floor(new Date(dateFrom).getTime() / 1000);
+                if (dateTo) params.order_date_to = Math.floor(new Date(dateTo).getTime() / 1000);
+
+                const data = await apiCall('/shop/orders', 'GET', params);
+                renderResult('orders-list-result', data,
+                    ['order_no', 'order_time', 'status', 'payment_type', 'total_price', 'orderer_name', 'orderer_phone']);
+            } catch (e) {
+                showAlert('orders-list-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function fetchOrderDetail() {
+            if (!requireAuth()) return;
+            const no = document.getElementById('order-no').value.trim();
+            if (!no) { showAlert('order-detail-result', 'error', 'Order number is required.'); return; }
+            showLoading('order-detail-result');
+            try {
+                const data = await apiCall('/shop/orders/' + encodeURIComponent(no), 'GET');
+                renderResult('order-detail-result', data, null);
+            } catch (e) {
+                showAlert('order-detail-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function fetchProdOrders() {
+            if (!requireAuth()) return;
+            showLoading('prod-orders-result');
+            try {
+                const params = {
+                    page: document.getElementById('prod-order-page').value,
+                    limit: document.getElementById('prod-order-limit').value
+                };
+                const dateFrom = document.getElementById('prod-order-date-from').value;
+                const dateTo = document.getElementById('prod-order-date-to').value;
+                if (dateFrom) params.order_date_from = Math.floor(new Date(dateFrom).getTime() / 1000);
+                if (dateTo) params.order_date_to = Math.floor(new Date(dateTo).getTime() / 1000);
+
+                const data = await apiCall('/shop/prod-orders', 'GET', params);
+                renderResult('prod-orders-result', data, null);
+            } catch (e) {
+                showAlert('prod-orders-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        // ========================
+        // Review & Inquiry APIs
+        // ========================
+        async function fetchReviews() {
+            if (!requireAuth()) return;
+            const code = document.getElementById('review-prod-code').value.trim();
+            if (!code) { showAlert('reviews-result', 'error', 'Product code is required.'); return; }
+            showLoading('reviews-result');
+            try {
+                const data = await apiCall('/shop/products/' + encodeURIComponent(code) + '/reviews', 'GET', {
+                    page: document.getElementById('review-page').value,
+                    limit: document.getElementById('review-limit').value
+                });
+                renderResult('reviews-result', data, null);
+            } catch (e) {
+                showAlert('reviews-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function fetchInquiries() {
+            if (!requireAuth()) return;
+            const code = document.getElementById('inquiry-prod-code').value.trim();
+            if (!code) { showAlert('inquiries-result', 'error', 'Product code is required.'); return; }
+            showLoading('inquiries-result');
+            try {
+                const data = await apiCall('/shop/products/' + encodeURIComponent(code) + '/inquiries', 'GET', {
+                    page: document.getElementById('inquiry-page').value,
+                    limit: document.getElementById('inquiry-limit').value
+                });
+                renderResult('inquiries-result', data, null);
+            } catch (e) {
+                showAlert('inquiries-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        // ========================
+        // Coupon APIs
+        // ========================
+        async function fetchCoupons() {
+            if (!requireAuth()) return;
+            showLoading('coupons-result');
+            try {
+                const data = await apiCall('/shop/coupons', 'GET', {
+                    page: document.getElementById('coupon-page').value,
+                    limit: document.getElementById('coupon-limit').value
+                });
+                renderResult('coupons-result', data, null);
+            } catch (e) {
+                showAlert('coupons-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        async function fetchCouponIssued() {
+            if (!requireAuth()) return;
+            const code = document.getElementById('coupon-code').value.trim();
+            if (!code) { showAlert('coupon-issued-result', 'error', 'Coupon code is required.'); return; }
+            showLoading('coupon-issued-result');
+            try {
+                const data = await apiCall('/shop/coupons/' + encodeURIComponent(code) + '/issued', 'GET', {
+                    page: document.getElementById('coupon-issued-page').value,
+                    limit: document.getElementById('coupon-issued-limit').value
+                });
+                renderResult('coupon-issued-result', data, null);
+            } catch (e) {
+                showAlert('coupon-issued-result', 'error', 'Request failed: ' + e.message);
+            }
+        }
+
+        // ========================
+        // Credential persistence (localStorage)
+        // ========================
+        window.addEventListener('load', () => {
+            const savedKey = localStorage.getItem('imweb_api_key');
+            const savedSecret = localStorage.getItem('imweb_secret_key');
+            if (savedKey) document.getElementById('apiKey').value = savedKey;
+            if (savedSecret) document.getElementById('secretKey').value = savedSecret;
+        });
+
+        document.getElementById('apiKey').addEventListener('change', function() {
+            localStorage.setItem('imweb_api_key', this.value);
+        });
+        document.getElementById('secretKey').addEventListener('change', function() {
+            localStorage.setItem('imweb_secret_key', this.value);
+        });
+    </script>
+</body>
+</html>
